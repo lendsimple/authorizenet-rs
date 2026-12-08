@@ -16,7 +16,7 @@ payment API, with async and blocking clients.
 
 ```toml
 [dependencies]
-authorizenet = "0.2"
+authorizenet = "0.3"
 ```
 
 | Feature | Default | |

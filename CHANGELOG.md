@@ -8,6 +8,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
 ### Changed
 
 - Fields the API leaves out in practice, though the XSD requires them, are now
@@ -66,6 +68,7 @@ The first release.
 - WebAssembly support: the crate builds for `wasm32-unknown-unknown` and `wasm32-wasip2`,
   and `ReqwestTransport` uses the JavaScript `fetch` API on `wasm32-unknown-unknown`.
 
-[Unreleased]: https://github.com/lendsimple/authorizenet-rs/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/lendsimple/authorizenet-rs/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/lendsimple/authorizenet-rs/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/lendsimple/authorizenet-rs/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/lendsimple/authorizenet-rs/releases/tag/v0.1.0
