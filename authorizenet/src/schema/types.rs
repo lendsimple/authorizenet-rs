@@ -271,17 +271,17 @@ pub struct BankAccount {
 }
 
 /// XSD: `bankAccountMaskedType`
-#[derive(Clone, PartialEq, AnetXml, Builder)]
+#[derive(Clone, PartialEq, Default, AnetXml, Builder)]
 #[builder(on(String, into))]
 #[non_exhaustive]
 pub struct BankAccountMasked {
     pub account_type: Option<BankAccountType>,
     #[anet(sensitive, length = 8)]
-    pub routing_number: String,
+    pub routing_number: Option<String>,
     #[anet(sensitive, length = 8)]
-    pub account_number: String,
+    pub account_number: Option<String>,
     #[anet(max_length = 22)]
-    pub name_on_account: String,
+    pub name_on_account: Option<String>,
     pub echeck_type: Option<EcheckType>,
     #[anet(max_length = 50)]
     pub bank_name: Option<String>,
@@ -1186,7 +1186,7 @@ pub struct TransactionSummary {
     pub invoice_number: Option<String>,
     pub first_name: Option<String>,
     pub last_name: Option<String>,
-    pub account_type: String,
+    pub account_type: Option<String>,
     #[anet(sensitive)]
     pub account_number: String,
     pub settle_amount: Decimal,
