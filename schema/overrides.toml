@@ -24,6 +24,13 @@ optional = [
     # Added as required to transactionDetailsType; older transactions lack them.
     "TransactionDetails.tapToPhone",
     "TransactionDetails.debtRepaymentIndicator",
+    # Left out of transaction lists for transactions that never reached a card
+    # network, such as those in `communicationError`.
+    "TransactionSummary.accountType",
+    # A failed eCheck's details carry an empty `<bankAccount/>`.
+    "BankAccountMasked.routingNumber",
+    "BankAccountMasked.accountNumber",
+    "BankAccountMasked.nameOnAccount",
 ]
 
 # Elements whose values are redacted in `Debug` output.

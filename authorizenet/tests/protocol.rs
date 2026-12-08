@@ -9,8 +9,9 @@ use authorizenet::schema::{
     AnyResponse, AuthenticateTestRequest, AuthenticateTestResponse,
     CreateCustomerProfileFromTransactionRequest, CreateCustomerProfileResponse,
     CreateTransactionPayload, CreateTransactionRequest, CreateTransactionResponse, ExtendedAmount,
-    GetHostedPaymentPageResponse, GetTransactionListForCustomerRequest, GetTransactionListResponse,
-    IsAliveRequest, LineItem, MessageType, TransactionRequest, TransactionType,
+    GetHostedPaymentPageResponse, GetTransactionDetailsResponse,
+    GetTransactionListForCustomerRequest, GetTransactionListResponse, IsAliveRequest, LineItem,
+    MessageType, PaymentMasked, TransactionRequest, TransactionType,
 };
 use authorizenet::{ApiError, ApiRequest, ApiResponse, Credentials, Decimal, Error};
 use common::fixture;
@@ -242,4 +243,69 @@ fn every_request_has_a_unique_operation() {
     );
     assert!(names.contains(&"transactions.create"));
     assert!(names.contains(&"misc.is_alive"));
+}
+
+// Responses the API sends that the XSD forbids
+
+/// Transaction lists leave `accountType` out for transactions that never
+/// reached a card network (seen on `communicationError`, from the sandbox).
+#[test]
+fn transaction_summary_without_account_type_is_read() {
+    let body = br#"<getTransactionListResponse xmlns="AnetApi/xml/v1/schema/AnetApiSchema.xsd">
+            <messages><resultCode>Ok</resultCode>
+                <message><code>I00001</code><text>Successful.</text></message>
+            </messages>
+            <transactions>
+                <transaction>
+                    <transId>120094852782</transId>
+                    <submitTimeUTC>2026-11-30T14:03:12Z</submitTimeUTC>
+                    <submitTimeLocal>2026-11-30T06:03:12</submitTimeLocal>
+                    <transactionStatus>communicationError</transactionStatus>
+                    <accountNumber />
+                    <settleAmount>310.00</settleAmount>
+                    <marketType>eCommerce</marketType>
+                    <product>Card Not Present</product>
+                </transaction>
+            </transactions>
+            <totalNumInResultSet>1</totalNumInResultSet>
+        </getTransactionListResponse>"#;
+    let response = decode::<GetTransactionListResponse>(200, body).unwrap();
+    let summary = &response.transactions[0];
+    assert_eq!(summary.account_type, None);
+    assert_eq!(summary.account_number, "");
+    assert_eq!(summary.settle_amount, dec("310.00"));
+}
+
+/// A failed eCheck's details carry an empty `<bankAccount/>`.
+#[test]
+fn empty_masked_bank_account_is_read() {
+    let body = br#"<getTransactionDetailsResponse xmlns="AnetApi/xml/v1/schema/AnetApiSchema.xsd">
+            <messages><resultCode>Ok</resultCode>
+                <message><code>I00001</code><text>Successful.</text></message>
+            </messages>
+            <transaction>
+                <transId>120093862085</transId>
+                <submitTimeUTC>2026-11-20T10:00:00Z</submitTimeUTC>
+                <submitTimeLocal>2026-11-20T02:00:00</submitTimeLocal>
+                <transactionType>authCaptureTransaction</transactionType>
+                <transactionStatus>communicationError</transactionStatus>
+                <responseCode>3</responseCode>
+                <responseReasonCode>57</responseReasonCode>
+                <responseReasonDescription>Processor error.</responseReasonDescription>
+                <authAmount>12.00</authAmount>
+                <settleAmount>12.00</settleAmount>
+                <taxExempt>false</taxExempt>
+                <payment><bankAccount /></payment>
+                <recurringBilling>false</recurringBilling>
+            </transaction>
+        </getTransactionDetailsResponse>"#;
+    let response = decode::<GetTransactionDetailsResponse>(200, body).unwrap();
+    match &response.transaction.payment {
+        PaymentMasked::BankAccount(account) => {
+            assert_eq!(account.routing_number, None);
+            assert_eq!(account.account_number, None);
+            assert_eq!(account.name_on_account, None);
+        }
+        other => panic!("expected a bank account, got {other:?}"),
+    }
 }

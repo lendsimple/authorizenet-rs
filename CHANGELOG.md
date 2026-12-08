@@ -8,6 +8,17 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Fields the API leaves out in practice, though the XSD requires them, are now
+  `Option<String>`, so these responses no longer fail to parse. **Breaking:** code
+  that reads these fields needs to handle `None`.
+  - `TransactionSummary::account_type`: transaction lists omit `accountType` for
+    transactions that never reached a card network, such as those in
+    `communicationError`.
+  - `BankAccountMasked::routing_number`, `account_number` and `name_on_account`: a
+    failed eCheck's details carry an empty `<bankAccount/>`.
+
 ## [0.2.0] - 2026-11-02
 
 ### Added
